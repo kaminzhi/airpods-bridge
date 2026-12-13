@@ -1,0 +1,19 @@
+[Unit]
+Description=airpods-bridge, AirPods battery and noise control for the bar
+Documentation=https://github.com/kamin/airpods-bridge
+PartOf=graphical-session.target
+After=graphical-session.target bluetooth.target
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin
+# `cargo build --release && install -Dm755 target/release/airpods-bridge ~/.local/bin/airpods-bridge`
+ExecStart=%h/.local/bin/airpods-bridge
+Restart=on-failure
+RestartSec=5
+Slice=session.slice
+
+[Install]
+WantedBy=graphical-session.target

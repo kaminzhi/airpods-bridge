@@ -20,12 +20,30 @@ pub struct AirPodsState {
     pub case: BatteryInfo,
     #[serde(skip)]
     pub session_fd: Option<i32>,
+    /// Bumped for every new L2CAP connection. An older session whose read
+    /// loop ends must not clobber the state of the newer one (the AirPods
+    /// open a fresh connection when the last bud goes back or comes out).
     #[serde(skip)]
-    pub seq: u8,
+    pub session_id: u64,
     #[serde(skip)]
     pub last_hash: String,
     #[serde(skip)]
     pub debug_mode: bool,
+    /// PulseAudio card name of the connected pair (`bluez_card.AA_BB_...`).
+    #[serde(skip)]
+    pub card: Option<String>,
+    /// Conversation awareness as last reported by the AirPods.
+    #[serde(skip)]
+    pub conversation_detect: Option<bool>,
+    /// While a hi-res capture runs, the receive loop hands 0x58 audio SDUs
+    /// to the decoder through this.
+    #[serde(skip)]
+    pub mic_tx: Option<std::sync::mpsc::SyncSender<Vec<u8>>>,
+    #[serde(skip)]
+    pub mic_last_sdu: Option<std::time::Instant>,
+    /// Whether the hi-res microphone stream is running.
+    #[serde(skip)]
+    pub mic_active: bool,
 }
 
 impl Default for AirPodsState {
@@ -49,8 +67,13 @@ impl Default for AirPodsState {
             },
             debug_mode: false,
             session_fd: None,
-            seq: 0x01,
+            session_id: 0,
             last_hash: String::new(),
+            card: None,
+            conversation_detect: None,
+            mic_tx: None,
+            mic_last_sdu: None,
+            mic_active: false,
         }
     }
 }
